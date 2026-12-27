@@ -1,0 +1,29 @@
+name: SixApps Infrastructure Server
+version: "1.0.0"
+slug: sixinfra
+description: Your own signaling and relay server for SixConnect and SixShare
+url: https://github.com/nor-os/sixapps-apps/tree/main/sixinfra
+arch:
+  - amd64
+startup: services
+timeout: 60
+backup: cold
+map:
+  - type: ssl
+ports:
+  6001/udp: 6001
+  8443/tcp: 8443
+  8444/tcp: 8444
+webui: https://[HOST]:[PORT:8444]
+options:
+  hostname: null
+  password: null
+  console_addresses:
+    - homeassistant.local
+schema:
+  hostname: match(^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$)
+  password: password
+  console_addresses:
+    - match(^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$)
+  certfile: str?
+  keyfile: str?

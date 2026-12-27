@@ -1,0 +1,18 @@
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+	http_port 8080
+	https_port 8443
+	default_sni {$SITE_NAME}
+	fallback_sni {$SITE_NAME}
+	servers {
+		protocols h1 h2
+	}
+}
+
+# An address that is not listed, such as the IP address, gets the first one's certificate.
+{$SITES}, https://:8443 {
+	tls internal
+	reverse_proxy 127.0.0.1:8000
+}

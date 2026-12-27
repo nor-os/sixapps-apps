@@ -1,0 +1,26 @@
+name: SixShare
+version: "1.0.5"
+slug: sixshare
+description: Share and sync folders with friends and your own devices, encrypted and without a cloud
+url: https://github.com/nor-os/sixapps-apps/tree/main/sixshare
+arch:
+  - amd64
+startup: services
+timeout: 60
+backup: cold
+map:
+  - type: share
+    read_only: false
+  - type: media
+    read_only: false
+ports:
+  6000/udp: 6000
+  8443/tcp: 8445
+webui: https://[HOST]:[PORT:8443]
+options:
+  addresses:
+    - homeassistant.local:8445
+schema:
+  addresses:
+    - match(^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$)
+  public_hostname: match(^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$)?

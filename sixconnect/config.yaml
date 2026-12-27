@@ -1,0 +1,29 @@
+name: SixConnect
+version: "1.1.16"
+slug: sixconnect
+description: Private encrypted network between your devices, with Home Assistant as a member
+url: https://github.com/nor-os/sixapps-apps/tree/main/sixconnect
+arch:
+  - amd64
+startup: services
+timeout: 60
+backup: cold
+devices:
+  - /dev/net/tun
+privileged:
+  - NET_ADMIN
+ports:
+  6100/udp: 6100
+  51820/udp: 51820
+  8100/tcp: 8100
+webui: https://[HOST]:[PORT:8100]
+options:
+  node_name: homeassistant
+  password: null
+  addresses:
+    - homeassistant.local:8100
+schema:
+  node_name: str
+  password: password
+  addresses:
+    - match(^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$)

@@ -1,0 +1,22 @@
+# The infrastructure server for TrueNAS: Apps > Discover Apps > (three dots) > Install via YAML. Steps: truenas/README.md
+# Change: the path under /mnt/tank, infra.example.com and nas.local.
+services:
+  sixinfra:
+    image: registry.sixapps.tech/sixinfra:1.0.0
+    restart: unless-stopped
+    stop_grace_period: 45s
+    ports:
+      - "6001:6001/udp"   # devices
+      - "8443:8443"       # devices that cannot use UDP
+      - "8444:8444"       # console: do not forward it on your router
+    volumes:
+      - /mnt/tank/apps/sixinfra:/data
+      # Your certificate for port 8443:
+      # - /mnt/tank/certs:/certs:ro
+    environment:
+      # The name or IPv4 address your devices connect to.
+      SIXINFRA_HOST: infra.example.com
+      # Names and IPv4 addresses you open the console under, with commas between them.
+      SIXINFRA_CONSOLE_ADDRESSES: nas.local
+      # SIXINFRA_CERT_FILE: /certs/fullchain.pem
+      # SIXINFRA_KEY_FILE: /certs/privkey.pem

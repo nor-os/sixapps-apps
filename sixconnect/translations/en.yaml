@@ -1,0 +1,14 @@
+configuration:
+  node_name:
+    name: Device name
+    description: How the other members see this device. Used when the app starts for the first time.
+  password:
+    name: Password
+    description: For signing in to SixConnect's page.
+  addresses:
+    name: Addresses
+    description: Names you open the page under, such as homeassistant.local:8100.
+network:
+  6100/udp: Connections to other members
+  51820/udp: WireGuard
+  8100/tcp: SixConnect's page (HTTPS)

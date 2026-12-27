@@ -1,0 +1,10 @@
+configuration:
+  addresses:
+    name: Addresses
+    description: Names you open the page under, such as homeassistant.local:8445. IP addresses always work.
+  public_hostname:
+    name: Public host name
+    description: Only when friends reach this device from the internet. Forward UDP port 6000 on your router.
+network:
+  6000/udp: Connections to friends and devices
+  8443/tcp: SixShare's page (HTTPS)

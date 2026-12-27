@@ -1,0 +1,20 @@
+configuration:
+  hostname:
+    name: Host name
+    description: The name or IPv4 address your devices connect to, without a port. From the internet it must lead to your router.
+  password:
+    name: Password
+    description: For the user admin on the console.
+  console_addresses:
+    name: Console addresses
+    description: Names and IPv4 addresses you open the console under, without a port.
+  certfile:
+    name: Certificate file
+    description: In the ssl folder, such as fullchain.pem. For devices that connect over HTTPS.
+  keyfile:
+    name: Key file
+    description: In the ssl folder, such as privkey.pem.
+network:
+  6001/udp: Devices
+  8443/tcp: Devices that cannot use UDP (HTTPS)
+  8444/tcp: Console (HTTPS). Do not forward it on your router

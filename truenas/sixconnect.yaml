@@ -1,0 +1,32 @@
+# SixConnect for TrueNAS: Apps > Discover Apps > (three dots) > Install via YAML. Steps: truenas/README.md
+# Change: the two paths under /mnt/tank, and nas.local.
+services:
+  permissions:
+    image: registry.sixapps.tech/sixconnect:1.1.16
+    user: "0:0"
+    network_mode: none
+    restart: "no"
+    entrypoint: [chown, "sixconnect:sixconnect", /data]
+    volumes:
+      - /mnt/tank/apps/sixconnect:/data
+  sixconnect:
+    image: registry.sixapps.tech/sixconnect:1.1.16
+    restart: unless-stopped
+    depends_on:
+      permissions:
+        condition: service_completed_successfully
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "6100:6100/udp"
+      - "51820:51820/udp"
+      - "8100:8100"
+    volumes:
+      - /mnt/tank/apps/sixconnect:/data
+    environment:
+      SIXCONNECT_WEBUI: "true"
+      SIXCONNECT_API_BIND: "0.0.0.0"
+      SIXCONNECT_NODE_NAME: truenas
+      # Every name you open the page under, with commas between them. IP addresses always work.
+      SIXCONNECT_ALLOWED_ORIGINS: "https://nas.local:8100"

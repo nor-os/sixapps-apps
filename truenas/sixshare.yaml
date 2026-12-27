@@ -1,0 +1,60 @@
+# SixShare for TrueNAS: Apps > Discover Apps > (three dots) > Install via YAML. Steps: truenas/README.md
+# Change: the paths under /mnt/tank, and nas.local (three places).
+services:
+  permissions:
+    image: registry.sixapps.tech/sixshare:1.0.5
+    user: "0:0"
+    network_mode: none
+    restart: "no"
+    entrypoint: [sh, -c, "mkdir -p /data/identities /data/sixshare /data/.config && chown sixshare:sixshare /data /data/identities /data/sixshare /data/.config"]
+    volumes:
+      - /mnt/tank/apps/sixshare/data:/data
+  sixshare:
+    image: registry.sixapps.tech/sixshare:1.0.5
+    restart: unless-stopped
+    depends_on:
+      permissions:
+        condition: service_completed_successfully
+    ports:
+      - "6000:6000/udp"
+      - "8445:8443"
+    volumes:
+      - /mnt/tank/apps/sixshare/data:/data
+      # A dataset to share, and where SixShare sees it. Add a line for each.
+      # - /mnt/tank/media:/shares/media
+    environment:
+      SIXSHARE_DEPLOYMENT: full
+      SIXSHARE_SERVED_BEHIND_TLS: "true"
+      # Every name you open the page under, with commas between them. IP addresses always work.
+      SIXSHARE_ALLOWED_ORIGINS: "https://nas.local:8445"
+      # Only when friends reach the NAS from the internet:
+      # SIXSHARE_PUBLIC_HOSTNAME: share.example.com
+  # SixShare's page is plain HTTP; this puts HTTPS in front of it.
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    network_mode: service:sixshare
+    depends_on: [sixshare]
+    volumes:
+      - /mnt/tank/apps/sixshare/https:/data
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+configs:
+  caddyfile:
+    content: |
+      {
+        admin off
+        auto_https disable_redirects
+        skip_install_trust
+        https_port 8443
+        default_sni nas.local
+        fallback_sni nas.local
+        servers {
+          protocols h1 h2
+        }
+      }
+      https://nas.local:8443, https://:8443 {
+        tls internal
+        reverse_proxy 127.0.0.1:8000
+      }

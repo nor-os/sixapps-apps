@@ -39,7 +39,8 @@ extra() { # what the instructions promise
     ha:sixconnect) docker exec -u sixconnect "$c" sh -c 'getcap /app/SixConnect.VpnHelper | grep -q cap_net_admin && test -c /dev/net/tun' || bad "VPN helper"
         [[ $(docker exec -u root "$c" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = dotnet ] && awk "/^NoNewPrivs|^CapBnd/{print \$2}" $p/status; done') == *0 ]] || bad "the helper cannot get its capabilities"
         docker logs "$c" 2>&1 | grep -i 'vpn' | head -5; ok "Home Assistant sixconnect: the VPN helper may get its capabilities" ;;
-    nas:sixconnect) [[ -s $dir/apps/sixconnect/node/startup-token ]] || docker exec -u root "$c" test -s /data/node/startup-token || bad "no startup token"; ok "TrueNAS sixconnect: token where the instructions say" ;;
+    nas:sixconnect) for _ in {1..30}; do docker exec -u root "$c" test -s /data/node/startup-token && break; sleep 1; done
+        docker exec -u root "$c" test -s /data/node/startup-token || bad "no startup token"; ok "TrueNAS sixconnect: token where the instructions say" ;;
     nas:sixinfra) docker exec "$c" test -s /data/admin-password || bad "no password"; ok "TrueNAS sixinfra: password where the instructions say" ;;
     esac
     [[ $app != sixshare ]] || { docker logs "$c" 2>&1 | grep -q '^STARTUP_TOKEN=.' || bad "no token in the log"; ok "$1 sixshare: token in the log"; }

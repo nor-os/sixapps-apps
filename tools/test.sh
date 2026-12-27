@@ -10,6 +10,7 @@ cleanup() {
         docker compose -p "$run-nas-$app" -f "$dir/$app.yaml" down -v >/dev/null 2>&1 || true
         docker image rm "$run-$app" >/dev/null 2>&1 || true
     done
+    docker volume rm "$run-share" >/dev/null 2>&1 || true
     docker network rm "$net" >/dev/null 2>&1 || true
     docker run --rm --network none -v "$dir:/d" alpine sh -c 'rm -rf /d/*' >/dev/null 2>&1 || true; rm -rf "$dir"
 }
@@ -27,7 +28,22 @@ declare -A options=(
     [sixconnect]='{"node_name":"ha","password":"test-Pa55 word$","addresses":["homeassistant.local:8100"]}'
     [sixshare]='{"addresses":["homeassistant.local:8445"]}'
     [sixinfra]='{"hostname":"infra.example.com","password":"test-Pa55 word$","console_addresses":["homeassistant.local"]}')
-declare -A flags=([sixconnect]='--cap-add NET_ADMIN --device /dev/net/tun' [sixshare]='' [sixinfra]='')
+declare -A flags=([sixconnect]='--cap-add NET_ADMIN --device /dev/net/tun' [sixshare]="-v $run-share:/share" [sixinfra]='')
+
+users() { # the users of the apps' own processes
+    docker exec -u root "$1" sh -c 'for p in /proc/[0-9]*; do n=$(cat $p/comm 2>/dev/null) || continue; case $n in dotnet|SixShare*|SixConnect*|caddy|node) awk "/^Uid:/{print \$2}" $p/status;; esac; done' | sort -u; }
+extra() { # what the instructions promise
+    case $1:$app in
+    ha:sixshare) docker exec -u sixshare "$c" sh -c 'touch /share/sixshare/x && ! touch /share/x 2>/dev/null' || bad "share folder"
+        ok "Home Assistant sixshare: writes to share/sixshare only" ;;
+    ha:sixconnect) docker exec -u sixconnect "$c" sh -c 'getcap /app/SixConnect.VpnHelper | grep -q cap_net_admin && test -c /dev/net/tun' || bad "VPN helper"
+        [[ $(docker exec -u root "$c" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = dotnet ] && awk "/^NoNewPrivs|^CapBnd/{print \$2}" $p/status; done') == *0 ]] || bad "the helper cannot get its capabilities"
+        docker logs "$c" 2>&1 | grep -i 'vpn' | head -5; ok "Home Assistant sixconnect: the VPN helper may get its capabilities" ;;
+    nas:sixconnect) [[ -s $dir/apps/sixconnect/node/startup-token ]] || docker exec -u root "$c" test -s /data/node/startup-token || bad "no startup token"; ok "TrueNAS sixconnect: token where the instructions say" ;;
+    nas:sixinfra) docker exec "$c" test -s /data/admin-password || bad "no password"; ok "TrueNAS sixinfra: password where the instructions say" ;;
+    esac
+    [[ $app != sixshare ]] || { docker logs "$c" 2>&1 | grep -q '^STARTUP_TOKEN=.' || bad "no token in the log"; ok "$1 sixshare: token in the log"; }
+}
 
 ha() { # as the Supervisor does: init, /data owned by root with a private options.json
     local app=$1; c=$run-$app
@@ -38,9 +54,11 @@ ha() { # as the Supervisor does: init, /data owned by root with a private option
     wait_page "$c" "${port[$app]}" homeassistant.local "$net"; ok "Home Assistant $app: page under its name"
     local ip; ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$c")
     wait_page "$c" "${port[$app]}" x.test "$net" "$ip"; ok "Home Assistant $app: page under its IP address"
-    [[ $(docker top "$c" -eo user,comm | awk '$2 ~ /^(dotnet|SixShare|caddy|node)/ && ($1=="root"||$1=="0")') == '' ]] || bad "$app runs as root"
+    local users; users=$(users "$c")
+    [[ $users ]] && ! grep -qx 0 <<<"$users" || bad "$app: its processes run as: ${users:-none found}"
     [[ $(docker exec -u root "$c" stat -c '%U %a' /data/options.json) == 'root 600' ]] || bad "$app changed options.json"
     ok "Home Assistant $app: not root, options untouched"
+    extra ha
     docker restart -t 60 "$c" >/dev/null; wait_page "$c" "${port[$app]}" homeassistant.local "$net"; ok "Home Assistant $app: restarts with its data"
     local s=$SECONDS; docker stop -t 60 "$c" >/dev/null; ((SECONDS-s < 55)) || bad "$app had to be killed"; ok "Home Assistant $app: stops in $((SECONDS-s)) s"
 }
@@ -51,6 +69,7 @@ nas() { # the file as pasted into TrueNAS, with only the pool's path and the net
     docker compose -p "$p" -f "truenas/$app.yaml" config -q
     docker compose -p "$p" -f "$f" up -d --quiet-pull >"$dir/$app.log" 2>&1 || { cat "$dir/$app.log"; bad "$app does not start"; }
     wait_page "$c" "${port[$app]}" nas.local "${p}_default"; ok "TrueNAS $app: page under its name"
+    extra nas
     docker compose -p "$p" -f "$f" down >/dev/null 2>&1
     docker compose -p "$p" -f "$f" up -d >/dev/null 2>&1; wait_page "$c" "${port[$app]}" nas.local "${p}_default"; ok "TrueNAS $app: starts again on its dataset"
 }

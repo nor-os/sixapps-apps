@@ -1,5 +1,5 @@
 name: SixApps Infrastructure Server
-version: "1.0.0"
+version: "1.0.92"
 slug: sixinfra
 description: Your own signaling and relay server for SixConnect and SixShare
 url: https://github.com/nor-os/sixapps-apps/tree/main/sixinfra

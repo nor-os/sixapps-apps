@@ -50,7 +50,7 @@ Add a line under `volumes:` of the service `sixshare`, such as `- /mnt/tank/medi
 `/shares/media`. It runs as its own user, whose number this shows:
 
 ```
-sudo docker run --rm --entrypoint id registry.sixapps.tech/sixshare:1.0.5 -u
+sudo docker run --rm --entrypoint id registry.sixapps.tech/sixshare:1.0.6 -u
 ```
 
 Give that user number access to the dataset under **Datasets → Permissions**: read to share it, modify to receive files.

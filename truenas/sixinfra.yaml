@@ -2,7 +2,7 @@
 # Change: the path under /mnt/tank, infra.example.com and nas.local.
 services:
   sixinfra:
-    image: registry.sixapps.tech/sixinfra:1.0.0
+    image: registry.sixapps.tech/sixinfra:1.0.92
     restart: unless-stopped
     stop_grace_period: 45s
     ports:

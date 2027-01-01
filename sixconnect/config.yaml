@@ -1,5 +1,5 @@
 name: SixConnect
-version: "1.1.16"
+version: "1.1.17"
 slug: sixconnect
 description: Private encrypted network between your devices, with Home Assistant as a member
 url: https://github.com/nor-os/sixapps-apps/tree/main/sixconnect

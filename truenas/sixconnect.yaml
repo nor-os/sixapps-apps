@@ -2,7 +2,7 @@
 # Change: the two paths under /mnt/tank, and nas.local.
 services:
   permissions:
-    image: registry.sixapps.tech/sixconnect:1.1.16
+    image: registry.sixapps.tech/sixconnect:1.1.17
     user: "0:0"
     network_mode: none
     restart: "no"
@@ -10,7 +10,7 @@ services:
     volumes:
       - /mnt/tank/apps/sixconnect:/data
   sixconnect:
-    image: registry.sixapps.tech/sixconnect:1.1.16
+    image: registry.sixapps.tech/sixconnect:1.1.17
     restart: unless-stopped
     depends_on:
       permissions:
